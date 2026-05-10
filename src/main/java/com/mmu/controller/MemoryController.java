@@ -15,17 +15,28 @@ import javafx.collections.FXCollections;
 public class MemoryController {
     private MemoryManager manager;
     private MemoryMapCanvas canvas;
-    private SegmentTablePanel tablePanel;
+    private RightPanel rightPanel;
     private StatusBar statusBar;
     private ControlPanel controlPanel;
 
-    public MemoryController(MemoryMapCanvas canvas, SegmentTablePanel tablePanel,
+    public MemoryController(MemoryMapCanvas canvas, RightPanel rightPanel,
                            StatusBar statusBar, ControlPanel controlPanel) {
         this.manager = MemoryManager.getInstance();
         this.canvas = canvas;
-        this.tablePanel = tablePanel;
+        this.rightPanel = rightPanel;
         this.statusBar = statusBar;
         this.controlPanel = controlPanel;
+
+        // Wire up: when user selects a process in the RightPanel ComboBox,
+        // update the segment table with that process's segments.
+        rightPanel.setOnProcessSelected(() -> {
+            String pid = rightPanel.getSelectedProcessId();
+            if (pid != null && !pid.isEmpty()) {
+                rightPanel.updateSegmentTable(manager.getSegmentTable(pid));
+            } else {
+                rightPanel.clearSegmentTable();
+            }
+        });
     }
 
     /**
@@ -47,7 +58,6 @@ public class MemoryController {
         }
 
         if (manager.allocate(process)) {
-            String strategyName = manager.getClass().getName().contains("Best") ? "Best-Fit" : "First-Fit";
             statusBar.showSuccess("✓ Process " + process.getPid() + " allocated successfully (" +
                                 controlPanel.getSelectedStrategy().getStrategyName() + ")");
         } else {
@@ -88,20 +98,28 @@ public class MemoryController {
      * Refreshes all UI components.
      */
     public void refreshUI() {
+        // Redraw memory map
         canvas.draw(manager.getMemoryLayout(), manager.getTotalMemory());
 
-        String selectedPid = controlPanel.getSelectedPid();
-        if (selectedPid != null && !selectedPid.isEmpty()) {
-            tablePanel.update(manager.getSegmentTable(selectedPid));
-        } else {
-            tablePanel.clear();
-        }
+        // Update Holes Table
+        rightPanel.updateHolesTable(manager.getFreeHoles(), manager.getOriginalHoles());
 
+        // Update process combo in RightPanel (segment table selector)
+        rightPanel.updateProcessCombo(FXCollections.observableArrayList(manager.getAllocatedPIDs()));
+
+        // Update deallocation combo in ControlPanel
         controlPanel.updatePidCombo(FXCollections.observableArrayList(manager.getAllocatedPIDs()));
+
+        // Refresh segment table if a process is selected
+        String selectedPid = rightPanel.getSelectedProcessId();
+        if (selectedPid != null && !selectedPid.isEmpty()) {
+            rightPanel.updateSegmentTable(manager.getSegmentTable(selectedPid));
+        } else {
+            rightPanel.clearSegmentTable();
+        }
     }
 
     public MemoryManager getManager() {
         return manager;
     }
 }
-

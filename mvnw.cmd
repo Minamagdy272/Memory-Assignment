@@ -8,10 +8,14 @@ setlocal
 
 set MAVEN_PROJECTBASEDIR=%~dp0
 set WRAPPER_JAR="%MAVEN_PROJECTBASEDIR%.mvn\wrapper\maven-wrapper.jar"
-set WRAPPER_PROPERTIES="%MAVEN_PROJECTBASEDIR%.mvn\wrapper\maven-wrapper.properties"
+set MVN_HOME=
 
-@REM Execute Maven Wrapper
-"%JAVA_HOME%\bin\java.exe" -jar %WRAPPER_JAR% %* 2>NUL
-if %ERRORLEVEL% NEQ 0 (
-    java -jar %WRAPPER_JAR% %*
+@REM Check if Maven was already downloaded by the wrapper
+for /f "delims=" %%i in ('dir /b /s "%USERPROFILE%\.m2\wrapper\dists\apache-maven-*\bin\mvn.cmd" 2^>NUL') do set MVN_CMD=%%i
+
+if defined MVN_CMD (
+    "%MVN_CMD%" %*
+) else (
+    @REM Use wrapper JAR to download Maven first
+    java -cp %WRAPPER_JAR% org.apache.maven.wrapper.MavenWrapperMain %*
 )

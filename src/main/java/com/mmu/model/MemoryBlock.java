@@ -6,7 +6,7 @@ package com.mmu.model;
  */
 public class MemoryBlock {
     public enum BlockType {
-        OS, ALLOCATED, HOLE
+        OS, ALLOCATED, HOLE, UNAVAILABLE
     }
 
     private int start;

@@ -15,6 +15,7 @@ public class MemoryManager {
     private static MemoryManager instance;
 
     private List<Hole> freeHoles;
+    private List<Hole> originalHoles;
     private Map<String, List<Segment>> allocated;
     private AllocationStrategy strategy;
     private int totalMemory;
@@ -22,6 +23,7 @@ public class MemoryManager {
 
     private MemoryManager() {
         this.freeHoles = new ArrayList<>();
+        this.originalHoles = new ArrayList<>();
         this.allocated = new HashMap<>();
         this.strategy = new BestFitStrategy();
         this.totalMemory = 0;
@@ -62,6 +64,11 @@ public class MemoryManager {
                 this.freeHoles.add(hole);
             }
             // Else: hole extends beyond total memory, skip it
+        }
+
+        this.originalHoles = new ArrayList<>();
+        for (Hole h : this.freeHoles) {
+            this.originalHoles.add(new Hole(h.getStart(), h.getSize()));
         }
     }
 
@@ -171,47 +178,50 @@ public class MemoryManager {
 
     /**
      * Returns the current memory layout for visualization.
-     * Validates that memory blocks don't overlap.
+     * The entire range [0, totalMemory) is covered:
+     *   - Holes are shown as HOLE blocks
+     *   - Allocated segments are shown as ALLOCATED blocks
+     *   - Everything else is shown as UNAVAILABLE (reserved / OS)
      */
     public List<MemoryBlock> getMemoryLayout() {
-        List<MemoryBlock> layout = new ArrayList<>();
+        // Collect all known regions (holes + allocated segments)
+        List<MemoryBlock> knownBlocks = new ArrayList<>();
 
-        // Add OS block (commented out as requested)
-        // layout.add(new MemoryBlock(0, osSize, "OS", MemoryBlock.BlockType.OS, null));
-
-        // Collect all allocated segments
-        List<AllocationEntry> allEntries = new ArrayList<>();
+        // Add allocated segments
         for (String pid : allocated.keySet()) {
             for (Segment segment : allocated.get(pid)) {
-                allEntries.add(new AllocationEntry(pid, segment));
+                String label = pid + " : " + segment.getName();
+                int start = segment.getBaseAddress();
+                int end = start + segment.getSize();
+                knownBlocks.add(new MemoryBlock(start, end, label, MemoryBlock.BlockType.ALLOCATED, pid));
             }
+        }
+
+        // Add holes
+        for (Hole hole : freeHoles) {
+            knownBlocks.add(new MemoryBlock(hole.getStart(), hole.getEnd(), "HOLE", MemoryBlock.BlockType.HOLE, null));
         }
 
         // Sort by start address
-        allEntries.sort(Comparator.comparingInt(e -> e.segment.getBaseAddress()));
+        knownBlocks.sort(Comparator.comparingInt(MemoryBlock::getStart));
 
-        // Add allocated blocks with validation
-        for (AllocationEntry entry : allEntries) {
-            String label = entry.pid + " : " + entry.segment.getName();
-            int start = entry.segment.getBaseAddress();
-            int end = start + entry.segment.getSize();
+        // Build full layout, filling gaps with UNAVAILABLE blocks
+        List<MemoryBlock> layout = new ArrayList<>();
+        int cursor = 0;
 
-            // Validate segment is within valid range
-            if (start >= osSize && end <= totalMemory) {
-                layout.add(new MemoryBlock(start, end, label, MemoryBlock.BlockType.ALLOCATED, entry.pid));
+        for (MemoryBlock block : knownBlocks) {
+            if (block.getStart() > cursor) {
+                // Gap → Unavailable region
+                layout.add(new MemoryBlock(cursor, block.getStart(), "Unavailable", MemoryBlock.BlockType.UNAVAILABLE, null));
             }
+            layout.add(block);
+            cursor = block.getEnd();
         }
 
-        // Add holes with validation
-        for (Hole hole : freeHoles) {
-            // Only add holes that are valid (after OS block and within total memory)
-            if (hole.getStart() >= osSize && hole.getEnd() <= totalMemory) {
-                layout.add(new MemoryBlock(hole.getStart(), hole.getEnd(), "HOLE", MemoryBlock.BlockType.HOLE, null));
-            }
+        // Fill trailing gap if any
+        if (cursor < totalMemory) {
+            layout.add(new MemoryBlock(cursor, totalMemory, "Unavailable", MemoryBlock.BlockType.UNAVAILABLE, null));
         }
-
-        // Sort final layout by start address
-        layout.sort(Comparator.comparingInt(MemoryBlock::getStart));
 
         return layout;
     }
@@ -271,9 +281,19 @@ public class MemoryManager {
      */
     public void reset() {
         freeHoles.clear();
+        if (originalHoles != null) {
+            originalHoles.clear();
+        }
         allocated.clear();
         strategy = new BestFitStrategy();
         totalMemory = 0;
+    }
+
+    /**
+     * Returns the original holes defined at initialization.
+     */
+    public List<Hole> getOriginalHoles() {
+        return originalHoles != null ? new ArrayList<>(originalHoles) : new ArrayList<>();
     }
 
     /**

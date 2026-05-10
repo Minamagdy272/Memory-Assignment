@@ -1,18 +1,19 @@
-D:\Operating system\project 2\src\main\java\com\mmu\model\Process.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\MemoryMapCanvas.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\ProcessFormDialog.java
-D:\Operating system\project 2\src\main\java\com\mmu\strategy\BestFitStrategy.java
-D:\Operating system\project 2\src\main\java\com\mmu\model\MemoryBlock.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\MainWindow.java
-D:\Operating system\project 2\src\main\java\com\mmu\model\SegmentTable.java
-D:\Operating system\project 2\src\main\java\com\mmu\strategy\FirstFitStrategy.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\SegmentTablePanel.java
-D:\Operating system\project 2\src\main\java\com\mmu\manager\MemoryManager.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\ControlPanel.java
-D:\Operating system\project 2\src\main\java\com\mmu\controller\MemoryController.java
-D:\Operating system\project 2\src\main\java\com\mmu\model\Segment.java
-D:\Operating system\project 2\src\main\java\com\mmu\strategy\AllocationStrategy.java
-D:\Operating system\project 2\src\main\java\module-info.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\HoleFormDialog.java
-D:\Operating system\project 2\src\main\java\com\mmu\ui\StatusBar.java
-D:\Operating system\project 2\src\main\java\com\mmu\model\Hole.java
+D:\Memory-Assignment\src\main\java\com\mmu\manager\MemoryManager.java
+D:\Memory-Assignment\src\main\java\com\mmu\model\MemoryBlock.java
+D:\Memory-Assignment\src\main\java\com\mmu\model\SegmentTable.java
+D:\Memory-Assignment\src\main\java\com\mmu\strategy\FirstFitStrategy.java
+D:\Memory-Assignment\src\main\java\module-info.java
+D:\Memory-Assignment\src\main\java\com\mmu\strategy\AllocationStrategy.java
+D:\Memory-Assignment\src\main\java\com\mmu\model\Process.java
+D:\Memory-Assignment\src\main\java\com\mmu\controller\MemoryController.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\RightPanel.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\ProcessFormDialog.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\StatusBar.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\MainWindow.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\SegmentTablePanel.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\ControlPanel.java
+D:\Memory-Assignment\src\main\java\com\mmu\model\Hole.java
+D:\Memory-Assignment\src\main\java\com\mmu\model\Segment.java
+D:\Memory-Assignment\src\main\java\com\mmu\strategy\BestFitStrategy.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\MemoryMapCanvas.java
+D:\Memory-Assignment\src\main\java\com\mmu\ui\HoleFormDialog.java

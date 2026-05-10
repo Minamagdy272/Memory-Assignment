@@ -29,11 +29,11 @@ public class MainWindow extends Application {
         // Create UI components
         StatusBar statusBar = new StatusBar();
         MemoryMapCanvas canvas = new MemoryMapCanvas();
-        SegmentTablePanel tablePanel = new SegmentTablePanel();
+        RightPanel rightPanel = new RightPanel();
         ControlPanel controlPanel = new ControlPanel();
 
-        // Create controller
-        controller = new MemoryController(canvas, tablePanel, statusBar, controlPanel);
+        // Create controller (now uses RightPanel instead of SegmentTablePanel)
+        controller = new MemoryController(canvas, rightPanel, statusBar, controlPanel);
         controlPanel.setController(controller);
 
         // Create menu bar
@@ -44,9 +44,9 @@ public class MainWindow extends Application {
         HBox centerLayout = new HBox(10);
         centerLayout.setPadding(new Insets(10));
 
-        centerLayout.getChildren().addAll(controlPanel, canvas, tablePanel);
+        centerLayout.getChildren().addAll(controlPanel, canvas, rightPanel);
         HBox.setHgrow(canvas, Priority.ALWAYS);
-        HBox.setHgrow(tablePanel, Priority.ALWAYS);
+        HBox.setHgrow(rightPanel, Priority.ALWAYS);
 
         root.setCenter(centerLayout);
         root.setBottom(statusBar);
@@ -56,7 +56,7 @@ public class MainWindow extends Application {
         primaryStage.setOnCloseRequest(e -> System.exit(0));
         primaryStage.show();
 
-        statusBar.showInfo("System ready. Initialize memory using 'Add Holes' button.");
+        statusBar.showInfo("System ready. Enter memory details and click 'Initialize Setup'.");
     }
 
     private MenuBar createMenuBar() {
@@ -100,4 +100,3 @@ public class MainWindow extends Application {
         launch(args);
     }
 }
-

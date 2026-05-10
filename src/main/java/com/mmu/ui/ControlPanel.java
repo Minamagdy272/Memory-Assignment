@@ -9,8 +9,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,23 +23,28 @@ public class ControlPanel extends VBox {
     private TextField totalMemoryField;
     private RadioButton firstFitBtn;
     private RadioButton bestFitBtn;
-    private Button allocateBtn;
     private Button deallocateBtn;
     private ComboBox<String> pidCombo;
     private MemoryController controller;
+
+    // Inline hole fields
+    private TextField[] holeStartFields;
+    private TextField[] holeSizeFields;
+    private static final int HOLE_ROW_COUNT = 3;
 
     public ControlPanel() {
         setPadding(new Insets(10));
         setSpacing(10);
         setStyle("-fx-border-color: #ccc; -fx-border-width: 1;");
+        setPrefWidth(280);
 
-        // Memory initialization section
+        // Memory initialization section with inline holes
         VBox memorySection = createMemorySection();
 
         // Strategy section
         VBox strategySection = createStrategySection();
 
-        // Allocation section
+        // Allocation section (no separate Allocate button)
         VBox allocationSection = createAllocationSection();
 
         // Deallocation section
@@ -52,38 +59,59 @@ public class ControlPanel extends VBox {
         Label title = new Label("Memory Setup");
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 12;");
 
+        // Total Memory row
         HBox totalBox = new HBox(10);
         totalMemoryField = new TextField();
-        totalMemoryField.setPromptText("Total memory size");
-        totalMemoryField.setText("1000");
-        totalMemoryField.setPrefWidth(120);
+        totalMemoryField.setPromptText("Enter total memory size");
+        totalMemoryField.setPrefWidth(140);
+        // No default value — starts empty
+        totalBox.getChildren().addAll(new Label("Total Memory:"), totalMemoryField);
 
-        Button addHolesBtn = new Button("Add Holes");
-        addHolesBtn.setOnAction(e -> onAddHoles());
+        // Holes subsection
+        Label holesTitle = new Label("Holes:");
+        holesTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 11;");
 
-        totalBox.getChildren().addAll(new Label("Total Memory:"), totalMemoryField, addHolesBtn);
+        holeStartFields = new TextField[HOLE_ROW_COUNT];
+        holeSizeFields = new TextField[HOLE_ROW_COUNT];
 
-        section.getChildren().addAll(title, totalBox);
-        return section;
-    }
+        GridPane holesGrid = new GridPane();
+        holesGrid.setHgap(8);
+        holesGrid.setVgap(6);
+        holesGrid.setPadding(new Insets(4, 0, 4, 0));
 
-    private VBox createMemoryInitializeSection() {
-        VBox section = new VBox(8);
-        Label title = new Label("Memory Setup");
-        title.setStyle("-fx-font-weight: bold; -fx-font-size: 12;");
+        // Header row
+        holesGrid.add(new Label(""), 0, 0);
+        Label startHeader = new Label("Start");
+        startHeader.setStyle("-fx-font-size: 10; -fx-text-fill: #666;");
+        holesGrid.add(startHeader, 1, 0);
+        Label sizeHeader = new Label("Size");
+        sizeHeader.setStyle("-fx-font-size: 10; -fx-text-fill: #666;");
+        holesGrid.add(sizeHeader, 2, 0);
 
-        HBox totalBox = new HBox(10);
-        totalMemoryField = new TextField();
-        totalMemoryField.setPromptText("Total memory size");
-        totalMemoryField.setText("1000");
-        totalMemoryField.setPrefWidth(120);
+        for (int i = 0; i < HOLE_ROW_COUNT; i++) {
+            Label holeLabel = new Label("H" + (i + 1));
+            holeLabel.setStyle("-fx-font-weight: bold;");
 
-        Button addHolesBtn = new Button("Add Holes");
-        addHolesBtn.setOnAction(e -> onAddHoles());
+            holeStartFields[i] = new TextField();
+            holeStartFields[i].setPromptText("Start");
+            holeStartFields[i].setPrefWidth(80);
 
-        totalBox.getChildren().addAll(new Label("Total Memory:"), totalMemoryField, addHolesBtn);
+            holeSizeFields[i] = new TextField();
+            holeSizeFields[i].setPromptText("Size");
+            holeSizeFields[i].setPrefWidth(80);
 
-        section.getChildren().addAll(title, totalBox);
+            holesGrid.add(holeLabel, 0, i + 1);
+            holesGrid.add(holeStartFields[i], 1, i + 1);
+            holesGrid.add(holeSizeFields[i], 2, i + 1);
+        }
+
+        // Initialize Setup button
+        Button initSetupBtn = new Button("Initialize Setup");
+        initSetupBtn.setStyle("-fx-font-size: 11; -fx-padding: 8 16;");
+        initSetupBtn.setMaxWidth(Double.MAX_VALUE);
+        initSetupBtn.setOnAction(e -> onInitializeSetup());
+
+        section.getChildren().addAll(title, totalBox, holesTitle, holesGrid, initSetupBtn);
         return section;
     }
 
@@ -121,13 +149,13 @@ public class ControlPanel extends VBox {
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 12;");
 
         Button addProcessBtn = new Button("Add Process");
+        addProcessBtn.setStyle("-fx-font-size: 11; -fx-padding: 8 16;");
+        addProcessBtn.setMaxWidth(Double.MAX_VALUE);
         addProcessBtn.setOnAction(e -> onAddProcess());
 
-        allocateBtn = new Button("Allocate");
-        allocateBtn.setStyle("-fx-font-size: 11; -fx-padding: 8;");
-        allocateBtn.setOnAction(e -> onAllocate());
+        // No separate Allocate button — allocation happens automatically on Add Process
 
-        section.getChildren().addAll(title, addProcessBtn, allocateBtn);
+        section.getChildren().addAll(title, addProcessBtn);
         return section;
     }
 
@@ -175,21 +203,83 @@ public class ControlPanel extends VBox {
         return new BestFitStrategy();
     }
 
-    private void onAddHoles() {
-        HoleFormDialog dialog = new HoleFormDialog();
-        Optional<List<Hole>> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            try {
-                int totalMemory = Integer.parseInt(totalMemoryField.getText().trim());
-                if (controller != null) {
-                    controller.onMemoryInitialize(totalMemory, result.get());
-                }
-            } catch (NumberFormatException e) {
-                showAlert("Invalid memory size");
+    /**
+     * Reads the inline hole rows and total memory, then initializes memory.
+     */
+    private void onInitializeSetup() {
+        // Parse total memory
+        String totalStr = totalMemoryField.getText().trim();
+        if (totalStr.isEmpty()) {
+            showAlert("Please enter the total memory size.");
+            return;
+        }
+
+        int totalMemory;
+        try {
+            totalMemory = Integer.parseInt(totalStr);
+            if (totalMemory <= 0) {
+                showAlert("Total memory must be a positive number.");
+                return;
             }
+        } catch (NumberFormatException e) {
+            showAlert("Invalid total memory value.");
+            return;
+        }
+
+        // Parse hole rows
+        List<Hole> holes = new ArrayList<>();
+        for (int i = 0; i < HOLE_ROW_COUNT; i++) {
+            String startStr = holeStartFields[i].getText().trim();
+            String sizeStr = holeSizeFields[i].getText().trim();
+
+            // Skip completely empty rows
+            if (startStr.isEmpty() && sizeStr.isEmpty()) {
+                continue;
+            }
+
+            // Both fields must be filled if one is
+            if (startStr.isEmpty() || sizeStr.isEmpty()) {
+                showAlert("H" + (i + 1) + ": Both Start and Size are required.");
+                return;
+            }
+
+            try {
+                int start = Integer.parseInt(startStr);
+                int size = Integer.parseInt(sizeStr);
+
+                if (start < 0) {
+                    showAlert("H" + (i + 1) + ": Start address cannot be negative.");
+                    return;
+                }
+                if (size <= 0) {
+                    showAlert("H" + (i + 1) + ": Size must be positive.");
+                    return;
+                }
+                if (start + size > totalMemory) {
+                    showAlert("H" + (i + 1) + ": Hole exceeds total memory.");
+                    return;
+                }
+
+                holes.add(new Hole(start, size));
+            } catch (NumberFormatException e) {
+                showAlert("H" + (i + 1) + ": Invalid number format.");
+                return;
+            }
+        }
+
+        if (holes.isEmpty()) {
+            showAlert("Please define at least one hole.");
+            return;
+        }
+
+        if (controller != null) {
+            controller.onMemoryInitialize(totalMemory, holes);
         }
     }
 
+    /**
+     * Opens the process dialog, then auto-allocates immediately.
+     */
     private void onAddProcess() {
         ProcessFormDialog dialog = new ProcessFormDialog();
         Optional<com.mmu.model.Process> result = dialog.showAndWait();
@@ -198,10 +288,6 @@ public class ControlPanel extends VBox {
                 controller.onAllocate(process);
             }
         });
-    }
-
-    private void onAllocate() {
-        // Handled by onAddProcess
     }
 
     private void onDeallocate() {
@@ -219,4 +305,3 @@ public class ControlPanel extends VBox {
         alert.showAndWait();
     }
 }
-
